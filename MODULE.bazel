@@ -1,0 +1,30 @@
+module(name = "rules_py_sympy_repro")
+
+bazel_dep(name = "aspect_rules_py", version = "2.0.0-alpha.5")
+bazel_dep(name = "rules_oci", version = "2.3.0")
+bazel_dep(name = "rules_python", version = "1.9.1")
+
+interpreters = use_extension("@aspect_rules_py//py:extensions.bzl", "python_interpreters")
+interpreters.toolchain(python_version = "3.12")
+use_repo(interpreters, "python_interpreters")
+register_toolchains("@python_interpreters//:all")
+
+# This is the migration shape that triggered the bug: an aspect_rules_py
+# binary consuming a package from a rules_python pip.parse hub.
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "pip",
+    python_version = "3.12",
+    requirements_lock = "//:requirements.txt",
+)
+use_repo(pip, "pip")
+
+oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+oci.pull(
+    name = "ubuntu",
+    digest = "sha256:c35e29c9450151419d9448b0fd75374fec4fff364a27f176fb458d472dfc9e54",
+    image = "public.ecr.aws/docker/library/ubuntu",
+    platforms = ["linux/amd64"],
+    tag = "latest",
+)
+use_repo(oci, "ubuntu", "ubuntu_linux_amd64")

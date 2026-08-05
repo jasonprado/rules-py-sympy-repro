@@ -1,0 +1,29 @@
+load("@aspect_rules_py//py:defs.bzl", "py_binary", "py_image_layer")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
+
+py_binary(
+    name = "app",
+    srcs = ["main.py"],
+    deps = [
+        "@pip//mpmath",
+        "@pip//sympy",
+    ],
+)
+
+py_image_layer(
+    name = "layers",
+    binary = ":app",
+)
+
+oci_image(
+    name = "image",
+    base = "@ubuntu",
+    entrypoint = ["/app"],
+    tars = [":layers"],
+)
+
+oci_load(
+    name = "image_load",
+    image = ":image",
+    repo_tags = ["rules-py-sympy-repro:latest"],
+)
